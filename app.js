@@ -5,7 +5,7 @@ const BLOG = "https://urconcern.blogspot.com";
 const CHANNEL = "https://www.youtube.com/@TheSocialConcernsProject";
 const DEMO = window.SC_DEMO || null;            // only the preview copy has this
 const PAGE = 20;
-const COUNTER = "";                            // the name chosen at goatcounter.com; empty = no counting
+const COUNTER = "socialconcerns";                       // the name chosen at goatcounter.com; empty = no counting
 // Topic -> words looked up in the full text of the articles
 const TOPICS = [
   ["iran", "ਇਰਾਨ", "ਇਰਾਨ"], ["ukraine", "ਯੂਕਰੇਨ", "ਯੂਕਰੇਨ"], ["palestine", "ਫ਼ਲਸਤੀਨ", "ਗਾਜ਼ਾ"],
