@@ -128,6 +128,59 @@ async function feed(ul, { q = "", skip = 0, first, live }) {
   return r;
 }
 
+/* ---------- read aloud ----------
+   Uses the phone's own Punjabi voice. iPhones often have none, so the text is then
+   respelled in Devanagari and read by the Hindi voice, which says Punjabi words understandably. */
+const speech = window.speechSynthesis;
+const HARD = { "ਖ": "ਕ", "ਘ": "ਗ", "ਛ": "ਚ", "ਝ": "ਜ", "ਠ": "ਟ", "ਢ": "ਡ", "ਥ": "ਤ", "ਧ": "ਦ", "ਫ": "ਪ", "ਭ": "ਬ" };
+const devanagari = t => t
+  .replace(/\u0A38\u0A3C/g, "\u0A36").replace(/\u0A32\u0A3C/g, "\u0A33").replace(/ੴ/g, "ਇਕ ਓਂਕਾਰ")
+  .replace(/\u0A71([\u0A15-\u0A39])/g, (_, c) => (HARD[c] || c) + "\u0A4D" + c)
+  .replace(/\u0A71/g, "").replace(/\u0A70/g, "\u0A02").replace(/\u0A75/g, "\u0A4D\u0A2F")
+  .replace(/[\u0A01-\u0A6F]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x100));
+const pickVoice = async () => {
+  const find = () => { const v = speech.getVoices(), l = x => x.lang.replace("_", "-").toLowerCase();
+    return v.find(x => /^pa(?!-(pk|arab))/.test(l(x))) || v.find(x => /^hi/.test(l(x))); };
+  for (let i = 0; i < 10 && !speech.getVoices().length; i++) await new Promise(ok => setTimeout(ok, 100));
+  return find();
+};
+const pieces = t => (t.match(/[^।?!\n]+[।?!]*/g) || []).flatMap(x => { const o = []; let c = "";
+  for (const w of x.trim().split(/\s+/)) { if ((c + w).length > 180) { o.push(c); c = ""; } c += w + " "; } o.push(c); return o; }).map(x => x.trim()).filter(x => /[\p{L}\p{N}]/u.test(x));
+let talk = null;
+function hush() { if (!talk) return; talk.run++; talk = null; speech.cancel(); $("player").hidden = true; document.querySelectorAll(".now").forEach(x => x.classList.remove("now")); }
+function say(i) {
+  const t = talk; if (!t) return;
+  const run = ++t.run; speech.cancel(); t.at = Math.max(0, i);
+  if (i >= t.parts.length) return hush();
+  const { el, text } = t.parts[t.at];
+  document.querySelectorAll(".now").forEach(x => x !== el && x.classList.remove("now"));
+  if (!el.classList.contains("now")) { el.classList.add("now"); el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+  const u = t.u = new SpeechSynthesisUtterance(t.hindi ? devanagari(text) : text);
+  u.voice = t.voice; u.lang = t.voice.lang; u.rate = t.rate;
+  u.onend = () => { if (talk === t && t.run === run) say(t.at + 1); };
+  u.onerror = e => { if (talk === t && t.run === run && !/cancel|interrupt/.test(e.error)) { hush(); toast("ਆਵਾਜ਼ ਨਹੀਂ ਚੱਲ ਸਕੀ। ਦੁਬਾਰਾ ਦਬਾਓ।"); } };
+  t.on = true; speech.speak(u); playerLook();
+}
+const playerLook = () => { $("pp").textContent = talk.on ? "ਰੋਕੋ" : "ਚਲਾਓ"; $("rate").textContent = talk.rate + "×"; };
+async function listen() {
+  if (talk) return hush();
+  if (!speech) return toast("ਇਹ ਬ੍ਰਾਊਜ਼ਰ ਲੇਖ ਪੜ੍ਹ ਕੇ ਨਹੀਂ ਸੁਣਾ ਸਕਦਾ");
+  const id = current.id, voice = speech.getVoices().length ? await pickVoice() : (speech.speak(new SpeechSynthesisUtterance("")), await pickVoice());
+  if (current?.id !== id || talk) return;
+  if (!voice) return toast("ਤੁਹਾਡੇ ਫ਼ੋਨ ਵਿੱਚ ਪੰਜਾਬੀ ਜਾਂ ਹਿੰਦੀ ਆਵਾਜ਼ ਨਹੀਂ ਮਿਲੀ");
+  const parts = [...main.querySelectorAll("article h1,.body>p,.body>h2,.body>blockquote")].flatMap(el => pieces(el.innerText).map(text => ({ el, text })));
+  talk = { parts, voice, hindi: /^hi/i.test(voice.lang), at: 0, run: 0, rate: +pref.get("rate", 1) || 1, on: true };
+  $("player").hidden = false; say(0);
+}
+$("pp").onclick = () => { if (!talk) return; if (talk.on) { talk.run++; talk.on = false; speech.cancel(); playerLook(); } else say(talk.at); };
+const hop = d => { if (!talk) return; const p = talk.parts, el = p[talk.at].el; let i = talk.at;
+  if (d > 0) { while (i < p.length && p[i].el === el) i++; if (i >= p.length) return; }
+  else { i = p.findIndex(x => x.el === el); if (i > 0) i = p.findIndex(x => x.el === p[i - 1].el); }
+  say(i); };
+$("prevp").onclick = () => hop(-1); $("nextp").onclick = () => hop(1); $("stop").onclick = hush;
+$("rate").onclick = () => { if (!talk) return; const R = [0.8, 1, 1.2, 1.5]; talk.rate = R[(R.indexOf(talk.rate) + 1) % 4]; pref.set("rate", talk.rate); talk.on ? say(talk.at) : playerLook(); };
+addEventListener("pagehide", hush);
+
 /* ---------- views ---------- */
 const views = {
   async home(_, live) {
@@ -173,7 +226,7 @@ const views = {
     const saved = DEMO ? demoSaved.has(id) : p.saved;
     const body = clean(p.html), mins = Math.max(1, Math.round(body.replace(/<[^>]*>/g, "").length / 900));
     document.title = p.title;
-    main.innerHTML = `<article><h1>${esc(p.title)}</h1><p class="meta">${day(p.date)} · ${mins} ਮਿੰਟ ਦਾ ਲੇਖ</p><div class="acts"><button class="btn ${saved ? "saved" : ""}" data-act="save" aria-pressed="${!!saved}">${saved ? "ਸਾਂਭਿਆ ਹੋਇਆ" : "ਸਾਂਭੋ"}</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(p.title + "\n" + p.url)}" target="_blank" rel="noopener">WhatsApp</a>${navigator.share && !DEMO ? '<button class="btn" data-act="share">ਸਾਂਝਾ ਕਰੋ</button>' : ""}</div><div class="body">${body}</div><div class="acts end"><a class="btn main" href="https://wa.me/?text=${encodeURIComponent(p.title + "\n" + p.url)}" target="_blank" rel="noopener">WhatsApp 'ਤੇ ਭੇਜੋ</a><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">ਬਲੌਗ 'ਤੇ ਟਿੱਪਣੀ ਕਰੋ</a></div></article>`;
+    main.innerHTML = `<article><h1>${esc(p.title)}</h1><p class="meta">${day(p.date)} · ${mins} ਮਿੰਟ ਦਾ ਲੇਖ</p><div class="acts">${speech ? '<button class="btn main" data-act="listen">ਸੁਣੋ</button>' : ""}<button class="btn ${saved ? "saved" : ""}" data-act="save" aria-pressed="${!!saved}">${saved ? "ਸਾਂਭਿਆ ਹੋਇਆ" : "ਸਾਂਭੋ"}</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(p.title + "\n" + p.url)}" target="_blank" rel="noopener">WhatsApp</a>${navigator.share && !DEMO ? '<button class="btn" data-act="share">ਸਾਂਝਾ ਕਰੋ</button>' : ""}</div><div class="body">${body}</div><div class="acts end"><a class="btn main" href="https://wa.me/?text=${encodeURIComponent(p.title + "\n" + p.url)}" target="_blank" rel="noopener">WhatsApp 'ਤੇ ਭੇਜੋ</a><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">ਬਲੌਗ 'ਤੇ ਟਿੱਪਣੀ ਕਰੋ</a></div></article>`;
     current = p;
   },
   async saved(_, live) {
@@ -198,7 +251,7 @@ async function route() {
   const m = /^(a|t)-(.+)$/.exec(h);
   const [name, arg] = m ? [m[1] === "a" ? "article" : "topic", m[2]] : [Object.hasOwn(views, h) && h !== "article" && h !== "topic" ? h : "home", ""];
   if (prev && prev !== h) moved = true;
-  prev = h; current = null; document.title = "The Social Concerns Project";
+  hush(); prev = h; current = null; document.title = "The Social Concerns Project";
   $("back").hidden = name !== "article";
   document.querySelectorAll("#tabs a").forEach(a => a.getAttribute("href") === "#" + (name === "topic" ? "home" : name) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   try { await views[name](arg, live); }
@@ -216,6 +269,7 @@ main.addEventListener("click", async e => {
   if (act === "hide") { pref.set("noinstall", 1); e.target.closest(".install").remove(); return; }
   if (act === "install") { const p = prompt_; prompt_ = null; p?.prompt(); e.target.closest(".install").remove(); return; }
   const p = current; if (!p) return;
+  if (act === "listen") return listen();
   if (act === "share") { try { await navigator.share({ title: p.title, url: p.url }); } catch {} return; }
   if (act === "save") {
     const on = DEMO ? !demoSaved.has(p.id) : !p.saved;
