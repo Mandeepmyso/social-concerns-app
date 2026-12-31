@@ -186,7 +186,7 @@ const views = {
   async home(_, live) {
     const paint = r => {
       const p = r.items[0];
-      main.innerHTML = installBar() + `<a class="lead" href="#a-${esc(p.id)}">${p.thumb ? `<img src="${esc(img(p.thumb, "w1000"))}" alt="">` : ""}<div><span class="tag">ਨਵਾਂ ਲੇਖ</span><h2>${esc(p.title)}</h2><p>${esc(p.text.slice(0, 130).replace(/\s\S*$/, ""))}…</p><p class="meta">${day(p.date)}</p></div></a>${chips()}<div class="wrap"><ul class="list"></ul></div><footer><img src="icons/logo.png" alt="The Social Concerns Project" loading="lazy"><p>ਲੋਕਾਂ ਦੀ ਆਵਾਜ਼</p></footer>`;
+      main.innerHTML = `<a class="lead" href="#a-${esc(p.id)}">${p.thumb ? `<img src="${esc(img(p.thumb, "w1000"))}" alt="">` : ""}<div><span class="tag">ਨਵਾਂ ਲੇਖ</span><h2>${esc(p.title)}</h2><p>${esc(p.text.slice(0, 130).replace(/\s\S*$/, ""))}…</p><p class="meta">${day(p.date)}</p></div></a>${chips()}<div class="wrap"><ul class="list"></ul></div><footer><img src="icons/logo.png" alt="The Social Concerns Project" loading="lazy"><p>ਲੋਕਾਂ ਦੀ ਆਵਾਜ਼</p></footer>`;
       feed(main.querySelector(".list"), { skip: 1, first: r, live });
     };
     const old = DEMO ? null : await get("kv", "home");
@@ -266,8 +266,6 @@ $("brand").onclick = $("tabs").onclick = e => { const a = e.target.closest("a");
 main.addEventListener("click", async e => {
   const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return;
   if (act === "retry") return route();
-  if (act === "hide") { pref.set("noinstall", 1); e.target.closest(".install").remove(); return; }
-  if (act === "install") { const p = prompt_; prompt_ = null; p?.prompt(); e.target.closest(".install").remove(); return; }
   const p = current; if (!p) return;
   if (act === "listen") return listen();
   if (act === "share") { try { await navigator.share({ title: p.title, url: p.url }); } catch {} return; }
@@ -280,17 +278,33 @@ main.addEventListener("click", async e => {
   }
 });
 
-/* ---------- add to home screen ---------- */
+/* ---------- add to home screen: steps for this device, shown once to a first-time visitor ---------- */
 let prompt_ = null;
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-const iOS = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-function installBar() {
-  if (DEMO || standalone || pref.get("noinstall")) return "";
-  if (prompt_) return `<div class="install"><p>ਇਹ ਐਪ ਆਪਣੇ ਫ਼ੋਨ 'ਤੇ ਪਾਓ</p><button data-act="install">ਪਾਓ</button><button data-act="hide">ਨਹੀਂ</button></div>`;
-  if (iOS) return `<div class="install"><p>ਐਪ ਫ਼ੋਨ 'ਤੇ ਪਾਉਣ ਲਈ: Share ਦਬਾਓ, ਫਿਰ “Add to Home Screen”</p><button data-act="hide">ਠੀਕ ਹੈ</button></div>`;
-  return "";
+const UA = navigator.userAgent;
+const iOS = /iPhone|iPad/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const android = /Android/.test(UA);
+const inApp = /FBAN|FBAV|Instagram|; wv\)/.test(UA);      // Facebook, Instagram: cannot add to the home screen
+const pic = p => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
+const P = { share: pic("M12 15V3M8 6.500L12 2.800l4 3.700M8 10H5.500v11h13V10H16"), plus: pic("M4 4h16v16H4zM12 8v8M8 12h8"), dots: pic("M12 4v2M12 11v2M12 18v2"), pc: pic("M13 4H3v13h18v-4M8 21h8M18 2.500v7.500M14.800 7l3.200 3.200L21.200 7"), ok: pic("M4 12l5 6L20 6"), web: pic("M3 12h18M12 3a9 9 0 100 18 9 9 0 000-18M12 3c-5 6-5 12 0 18M12 3c5 6 5 12 0 18") };
+function guide() {
+  const steps = inApp ? [[P.dots, "ਉੱਪਰ ਜਾਂ ਹੇਠਾਂ <b>•••</b> ਦਬਾਓ"], [P.web, `<b>${iOS ? "Open in Safari" : "Open in Chrome"}</b> ਜਾਂ <b>Open in browser</b> ਦਬਾਓ`], [P.ok, "ਅਗਲੇ ਕਦਮ ਉੱਥੇ ਦਿਸਣਗੇ"]]
+    : iOS ? [[P.share, "<b>Share</b> ਦਬਾਓ। ਨਾ ਦਿਸੇ ਤਾਂ ਪਹਿਲਾਂ <b>•••</b> ਦਬਾਓ"], [P.plus, "ਹੇਠਾਂ ਜਾ ਕੇ <b>Add to Home Screen</b> ਦਬਾਓ"], [P.ok, "ਉੱਪਰ <b>Add</b> ਦਬਾਓ"]]
+    : prompt_ ? []
+    : android ? [[P.dots, "ਉੱਪਰ ਸੱਜੇ ਪਾਸੇ <b>ਤਿੰਨ ਬਿੰਦੀਆਂ</b> ਦਬਾਓ"], [P.plus, "<b>Add to Home screen</b> ਦਬਾਓ"], [P.ok, "<b>Install</b> ਜਾਂ <b>Add</b> ਦਬਾਓ"]]
+    : [[P.web, "ਇਹ ਪੰਨਾ <b>Chrome</b> ਜਾਂ <b>Edge</b> ਵਿੱਚ ਖੋਲ੍ਹੋ"], [P.pc, "ਪਤੇ ਵਾਲੀ ਪੱਟੀ ਦੇ ਸੱਜੇ ਪਾਸੇ ਇਹ ਨਿਸ਼ਾਨ ਦਬਾਓ"], [P.ok, "<b>Install</b> ਦਬਾਓ"]];
+  $("gsteps").innerHTML = steps.map(([i, t]) => `<li><i>${i}</i><span>${t}</span></li>`).join("");
+  $("ginstall").hidden = !prompt_ || inApp;
 }
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt_ = e; if (prev === "home" && !main.querySelector(".install")) main.insertAdjacentHTML("afterbegin", installBar()); });
+const openGuide = () => { guide(); if (!$("guide").open) $("guide").showModal(); };
+$("ginstall").onclick = () => { const p = prompt_; prompt_ = null; $("guide").close(); p?.prompt(); };
+$("gclose").onclick = () => $("guide").close();
+$("guide").onclick = e => { if (e.target === $("guide")) $("guide").close(); };
+$("guide").addEventListener("close", () => pref.set("guided", 1));
+$("getapp").onclick = openGuide;
+$("getapp").hidden = !!(DEMO || standalone);
+if (!DEMO && !standalone && !pref.get("guided")) setTimeout(openGuide, 1500);
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt_ = e; if ($("guide").open) guide(); });
 
 /* ---------- reading options ---------- */
 let size = +pref.get("size", 1) || 1;

@@ -21,6 +21,7 @@
 <section id="opts" hidden aria-label="ਪੜ੍ਹਨ ਦੀ ਸੈਟਿੰਗ">
   <div><span>ਅੱਖਰ</span><button id="smaller" aria-label="ਅੱਖਰ ਛੋਟੇ ਕਰੋ">ਅ−</button><output id="size">100%</output><button id="bigger" aria-label="ਅੱਖਰ ਵੱਡੇ ਕਰੋ">ਅ+</button></div>
   <div id="themes" role="group" aria-label="ਰੰਗ"><span>ਰੰਗ</span><button data-t="auto">ਆਪੇ</button><button data-t="light">ਚਿੱਟਾ</button><button data-t="dark">ਕਾਲਾ</button></div>
+  <button id="getapp">ਐਪ ਫ਼ੋਨ 'ਤੇ ਪਾਓ</button>
 </section>
 <main id="main" tabindex="-1"></main>
 <nav id="tabs" aria-label="ਮੁੱਖ ਮੀਨੂ">
@@ -36,6 +37,14 @@
   <button id="rate" aria-label="ਰਫ਼ਤਾਰ">1×</button>
   <button id="stop" aria-label="ਬੰਦ ਕਰੋ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </section>
+<dialog id="guide" aria-labelledby="gt">
+  <img src="icons/icon-192.png" alt="" width="88" height="88">
+  <h2 id="gt">ਇਹ ਐਪ ਆਪਣੀ ਹੋਮ ਸਕਰੀਨ 'ਤੇ ਪਾਓ</h2>
+  <p>ਮੁਫ਼ਤ ਹੈ। ਫਿਰ ਲੇਖ ਇੱਕ ਟੈਪ ਨਾਲ ਖੁੱਲ੍ਹਣਗੇ।</p>
+  <ol id="gsteps"></ol>
+  <button id="ginstall" class="btn main" hidden>ਹੁਣੇ ਪਾਓ</button>
+  <button id="gclose" class="btn">ਪਹਿਲਾਂ ਲੇਖ ਪੜ੍ਹਾਂ</button>
+</dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <!--DEMO-->
 <script src="app.js"></script>
