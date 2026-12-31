@@ -5,6 +5,7 @@ const BLOG = "https://urconcern.blogspot.com";
 const CHANNEL = "https://www.youtube.com/@TheSocialConcernsProject";
 const DEMO = window.SC_DEMO || null;            // only the preview copy has this
 const PAGE = 20;
+const COUNTER = "";                            // the name chosen at goatcounter.com; empty = no counting
 // Topic -> words looked up in the full text of the articles
 const TOPICS = [
   ["iran", "ਇਰਾਨ", "ਇਰਾਨ"], ["ukraine", "ਯੂਕਰੇਨ", "ਯੂਕਰੇਨ"], ["palestine", "ਫ਼ਲਸਤੀਨ", "ਗਾਜ਼ਾ"],
@@ -170,7 +171,7 @@ async function listen() {
   if (!voice) return toast("ਤੁਹਾਡੇ ਫ਼ੋਨ ਵਿੱਚ ਪੰਜਾਬੀ ਜਾਂ ਹਿੰਦੀ ਆਵਾਜ਼ ਨਹੀਂ ਮਿਲੀ");
   const parts = [...main.querySelectorAll("article h1,.body>p,.body>h2,.body>blockquote")].flatMap(el => pieces(el.innerText).map(text => ({ el, text })));
   talk = { parts, voice, hindi: /^hi/i.test(voice.lang), at: 0, run: 0, rate: +pref.get("rate", 1) || 1, on: true };
-  $("player").hidden = false; say(0);
+  $("player").hidden = false; say(0); count("listen", "Listened to an article", true);
 }
 $("pp").onclick = () => { if (!talk) return; if (talk.on) { talk.run++; talk.on = false; speech.cancel(); playerLook(); } else say(talk.at); };
 const hop = d => { if (!talk) return; const p = talk.parts, el = p[talk.at].el; let i = talk.at;
@@ -180,6 +181,14 @@ const hop = d => { if (!talk) return; const p = talk.parts, el = p[talk.at].el; 
 $("prevp").onclick = () => hop(-1); $("nextp").onclick = () => hop(1); $("stop").onclick = hush;
 $("rate").onclick = () => { if (!talk) return; const R = [0.8, 1, 1.2, 1.5]; talk.rate = R[(R.indexOf(talk.rate) + 1) % 4]; pref.set("rate", talk.rate); talk.on ? say(talk.at) : playerLook(); };
 addEventListener("pagehide", hush);
+
+/* ---------- visitor count (GoatCounter: no cookies, no names) ---------- */
+function count(path, title, event) {
+  if (!COUNTER || DEMO || /^(localhost|127\.)/.test(location.hostname) && !window.SC_COUNT_TEST) return;
+  const q = new URLSearchParams({ p: path, t: title, r: event ? "" : document.referrer, s: screen.width, rnd: Math.random().toString(36).slice(2) });
+  if (event) q.set("e", "true");
+  new Image().src = `https://${COUNTER}.goatcounter.com/count?${q}`;
+}
 
 /* ---------- views ---------- */
 const views = {
@@ -228,6 +237,7 @@ const views = {
     document.title = p.title;
     main.innerHTML = `<article><h1>${esc(p.title)}</h1><p class="meta">${day(p.date)} · ${mins} ਮਿੰਟ ਦਾ ਲੇਖ</p><div class="acts">${speech ? '<button class="btn main" data-act="listen">ਸੁਣੋ</button>' : ""}<button class="btn ${saved ? "saved" : ""}" data-act="save" aria-pressed="${!!saved}">${saved ? "ਸਾਂਭਿਆ ਹੋਇਆ" : "ਸਾਂਭੋ"}</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(p.title + "\n" + p.url)}" target="_blank" rel="noopener">WhatsApp</a>${navigator.share && !DEMO ? '<button class="btn" data-act="share">ਸਾਂਝਾ ਕਰੋ</button>' : ""}</div><div class="body">${body}</div><div class="acts end"><a class="btn main" href="https://wa.me/?text=${encodeURIComponent(p.title + "\n" + p.url)}" target="_blank" rel="noopener">WhatsApp 'ਤੇ ਭੇਜੋ</a><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">ਬਲੌਗ 'ਤੇ ਟਿੱਪਣੀ ਕਰੋ</a></div></article>`;
     current = p;
+    count("/article/" + id, p.title);
   },
   async saved(_, live) {
     const all = DEMO ? DEMO.posts.filter(p => demoSaved.has(p.id)) : ((await tx("posts", "readonly", s => s.getAll())) || []).filter(p => p.saved).sort((a, b) => b.saved - a.saved);
@@ -254,6 +264,7 @@ async function route() {
   hush(); prev = h; current = null; document.title = "The Social Concerns Project";
   $("back").hidden = name !== "article";
   document.querySelectorAll("#tabs a").forEach(a => a.getAttribute("href") === "#" + (name === "topic" ? "home" : name) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (name !== "article") count("/" + (name === "topic" ? "topic/" + arg : name), name === "topic" ? "Topic: " + arg : "Page: " + name);
   try { await views[name](arg, live); }
   catch (e) { if (live()) main.innerHTML = `<div class="wrap note"><p>${fail}</p><p>${retry}</p></div>`; }
   if (live()) scrollTo(0, name === "article" ? 0 : scrolls[h] || 0);
@@ -304,6 +315,8 @@ $("guide").addEventListener("close", () => pref.set("guided", 1));
 $("getapp").onclick = openGuide;
 $("getapp").hidden = !!(DEMO || standalone);
 if (!DEMO && !standalone && !pref.get("guided")) setTimeout(openGuide, 1500);
+addEventListener("appinstalled", () => count("installed", "Installed the app", true));
+if (standalone) count("opened-from-home-screen", "Opened from the home screen", true);
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt_ = e; if ($("guide").open) guide(); });
 
 /* ---------- reading options ---------- */
