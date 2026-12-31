@@ -1,0 +1,9 @@
+# The Social Concerns Project app
+
+A web app for https://urconcern.blogspot.com. Articles come straight from Blogger, so keep writing there; nothing here needs changing for a new article.
+
+- `index.html`, `styles.css`, `app.js`: the app. Topics are the `TOPICS` list at the top of `app.js`.
+- `sw.js`: lets it open without internet.
+- `data/videos.json`: the video list, refreshed every 6 hours by `.github/workflows/site.yml`.
+
+To put it online: in the repository's Settings, Pages, set Source to "GitHub Actions".

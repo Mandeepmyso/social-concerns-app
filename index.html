@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pa">
+<head>
+<meta charset="utf-8">
+<title>The Social Concerns Project</title>
+<meta name="description" content="ਸਿਆਸਤ, ਸਾਹਿਤ, ਫ਼ਲਸਫ਼ੇ ਅਤੇ ਸਮਾਜ ਬਾਰੇ ਪੰਜਾਬੀ ਲੇਖ ਤੇ ਵੀਡੀਓ।">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171717">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Social Concerns">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header id="top">
+  <button id="back" class="ic" aria-label="ਪਿੱਛੇ" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <a id="brand" href="#home"><img src="icons/logo.png" alt="" width="47" height="52"><span>The Social Concerns Project</span></a>
+  <button id="read" class="ic" aria-label="ਅੱਖਰ ਤੇ ਰੰਗ" aria-expanded="false" aria-controls="opts"><b>ਅ</b></button>
+</header>
+<section id="opts" hidden aria-label="ਪੜ੍ਹਨ ਦੀ ਸੈਟਿੰਗ">
+  <div><span>ਅੱਖਰ</span><button id="smaller" aria-label="ਅੱਖਰ ਛੋਟੇ ਕਰੋ">ਅ−</button><output id="size">100%</output><button id="bigger" aria-label="ਅੱਖਰ ਵੱਡੇ ਕਰੋ">ਅ+</button></div>
+  <div id="themes" role="group" aria-label="ਰੰਗ"><span>ਰੰਗ</span><button data-t="auto">ਆਪੇ</button><button data-t="light">ਚਿੱਟਾ</button><button data-t="dark">ਕਾਲਾ</button></div>
+</section>
+<main id="main" tabindex="-1"></main>
+<nav id="tabs" aria-label="ਮੁੱਖ ਮੀਨੂ">
+  <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 12h8M8 15h5"/></svg>ਲੇਖ</a>
+  <a href="#search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg>ਖੋਜ</a>
+  <a href="#videos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM10 9.500v5l4.500-2.500z"/></svg>ਵੀਡੀਓ</a>
+  <a href="#saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>ਸਾਂਭੇ</a>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<!--DEMO-->
+<script src="app.js"></script>
+</body>
+</html>
