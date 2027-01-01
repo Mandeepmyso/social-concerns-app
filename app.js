@@ -22,6 +22,13 @@ const TOPICS = [
 const MONTHS = "ਜਨਵਰੀ ਫ਼ਰਵਰੀ ਮਾਰਚ ਅਪ੍ਰੈਲ ਮਈ ਜੂਨ ਜੁਲਾਈ ਅਗਸਤ ਸਤੰਬਰ ਅਕਤੂਬਰ ਨਵੰਬਰ ਦਸੰਬਰ".split(" ");
 const $ = id => document.getElementById(id);
 const main = $("main");
+/* Page and code from different versions: fetch the page afresh, once, instead of staying blank. */
+addEventListener("error", async e => {
+  if (!/app\.js/.test(e.filename || "") || main.childElementCount) return;
+  try { if (sessionStorage.getItem("sc-fixed")) return; sessionStorage.setItem("sc-fixed", 1); } catch { return; }
+  await Promise.allSettled(["./", "app.js", "styles.css"].map(f => fetch(f, { cache: "reload" })));
+  location.reload();
+});
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const day = iso => { const [y, m, d] = iso.slice(0, 10).split("-"); return `${+d} ${MONTHS[m - 1]} ${y}`; };
 const norm = s => s.normalize("NFC").replace(/\u0A3C/g, "").replace(/[\u0A59-\u0A5E\u0A33\u0A36]/g, c => c.normalize("NFD")[0]).toLowerCase();
@@ -328,6 +335,8 @@ $("brand").onclick = $("tabs").onclick = e => { const a = e.target.closest("a");
 
 let clipShared = null;
 function openShare(v) { clipShared = v; $("vbox").innerHTML = `<p>${esc(v.title)}</p>` + shareBox(v, "ਵੀਡੀਓ ਸਾਂਝੀ ਕਰੋ"); $("vshare").showModal(); }
+/* made here, not in index.html: a phone can hold an older saved page than this file */
+if (!$("vshare")) document.body.insertAdjacentHTML("beforeend", '<dialog id="vshare" aria-labelledby="sh"><div id="vbox"></div><button id="vclose" class="btn">ਬੰਦ ਕਰੋ</button></dialog>');
 $("vshare").onclick = async e => {
   if (e.target === $("vshare") || e.target.closest("#vclose")) return $("vshare").close();
   if (!e.target.closest("[data-share],[data-act]")) return;
