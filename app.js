@@ -335,7 +335,7 @@ $("brand").onclick = $("tabs").onclick = e => { const a = e.target.closest("a");
 
 let clipShared = null;
 function openShare(v) { clipShared = v; $("vbox").innerHTML = `<p>${esc(v.title)}</p>` + shareBox(v, "ਵੀਡੀਓ ਸਾਂਝੀ ਕਰੋ"); $("vshare").showModal(); }
-/* made here, not in index.html: a phone can hold an older saved page than this file */
+/* also in index.html; a phone can hold a saved page older than this file, or the reverse */
 if (!$("vshare")) document.body.insertAdjacentHTML("beforeend", '<dialog id="vshare" aria-labelledby="sh"><div id="vbox"></div><button id="vclose" class="btn">ਬੰਦ ਕਰੋ</button></dialog>');
 $("vshare").onclick = async e => {
   if (e.target === $("vshare") || e.target.closest("#vclose")) return $("vshare").close();
