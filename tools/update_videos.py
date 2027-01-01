@@ -4,7 +4,11 @@ OUT = pathlib.Path(__file__).parent.parent / "data/videos.json"
 URL = "https://www.youtube.com/feeds/videos.xml?channel_id=UC7JNbSzKX42ajGp80Sdk1cQ"
 A, Y = "{http://www.w3.org/2005/Atom}", "{http://www.youtube.com/xml/schemas/2015}"
 seen = {v["id"]: v for v in json.loads(OUT.read_text("utf-8"))} if OUT.exists() else {}
-for e in ET.fromstring(urllib.request.urlopen(URL, timeout=30).read()).iter(A + "entry"):
+try:
+    feed = list(ET.fromstring(urllib.request.urlopen(URL, timeout=30).read()).iter(A + "entry"))
+except (OSError, ET.ParseError) as e:          # feed down: keep the list, still check for deletions
+    print("feed not available:", e); feed = []
+for e in feed:
     vid = e.find(Y + "videoId").text
     seen[vid] = {"id": vid, "title": e.find(A + "title").text.strip(), "date": e.find(A + "published").text,
                  "short": "/shorts/" in e.find(A + "link").get("href")}
