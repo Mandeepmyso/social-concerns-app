@@ -89,6 +89,7 @@ article>.meta{margin:10px 0 20px}
 .now{background:light-dark(#ffefb0,#4a4015);box-shadow:0 0 0 6px light-dark(#ffefb0,#4a4015)}
 #player:not([hidden])~#toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 
+#related{padding-top:8px;padding-bottom:28px}#related h2{font-size:25px;font-weight:800;border-top:6px solid var(--red);padding-top:16px}#related .btn{margin-top:8px}
 .vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:24px;list-style:none;margin:8px 0 28px;padding:0}
 .vids img{width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--fill)}
 .vids h3{font-size:18px;font-weight:700;margin-top:10px;overflow-wrap:break-word}

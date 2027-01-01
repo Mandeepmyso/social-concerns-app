@@ -4,6 +4,7 @@
 const BLOG = "https://urconcern.blogspot.com";
 const CHANNEL = "https://www.youtube.com/@TheSocialConcernsProject";
 const DEMO = window.SC_DEMO || null;            // only the preview copy has this
+const APP = "https://mandeepmyso.github.io/social-concerns-app/";
 const PAGE = 20;
 const COUNTER = "socialconcerns";                       // the name chosen at goatcounter.com; empty = no counting
 // Topic -> words looked up in the full text of the articles
@@ -129,6 +130,23 @@ async function feed(ul, { q = "", skip = 0, first, live }) {
   return r;
 }
 
+/* ---------- sharing and related articles ---------- */
+const INVITE = `📱 ਹੋਰ ਲੇਖ ਸਾਡੀ ਮੁਫ਼ਤ ਐਪ 'ਤੇ: ${APP}`;
+const message = p => `${p.title}\n${p.url}\n\n${INVITE}`;      // article link first, so its picture is the preview
+/* the topic named most often in the article; a mention in the title counts for ten */
+function topicOf(p) {
+  const title = norm(p.title), text = norm(p.html.replace(/<[^>]*>/g, " ")), times = (t, w) => t.split(w).length - 1;
+  const [n, t] = TOPICS.map(t => [times(title, norm(t[2])) * 10 + times(text, norm(t[2])), t]).sort((a, b) => b[0] - a[0])[0];
+  return n >= 5 ? t : null;                 // fewer is only a passing mention
+}
+async function related(p, live) {
+  const t = topicOf(p), box = $("related");
+  let items = t ? (await list(1, t[2])).items.filter(x => x.id !== p.id) : [], same = items.length > 2;
+  if (!same) items = (await list(1)).items.filter(x => x.id !== p.id);
+  if (!live() || !items.length) return;
+  box.innerHTML = `<h2>${same ? t[1] + " ਬਾਰੇ ਹੋਰ ਲੇਖ" : "ਹੋਰ ਨਵੇਂ ਲੇਖ"}</h2><ul class="list">${items.slice(0, 3).map(row).join("")}</ul>${same ? `<a class="btn" href="#t-${t[0]}">ਇਸ ਵਿਸ਼ੇ ਦੇ ਸਾਰੇ ਲੇਖ</a>` : ""}`;
+}
+
 /* ---------- read aloud ----------
    Uses the phone's own Punjabi voice. iPhones often have none, so the text is then
    respelled in Devanagari and read by the Hindi voice, which says Punjabi words understandably. */
@@ -235,9 +253,10 @@ const views = {
     const saved = DEMO ? demoSaved.has(id) : p.saved;
     const body = clean(p.html), mins = Math.max(1, Math.round(body.replace(/<[^>]*>/g, "").length / 900));
     document.title = p.title;
-    main.innerHTML = `<article><h1>${esc(p.title)}</h1><p class="meta">${day(p.date)} · ${mins} ਮਿੰਟ ਦਾ ਲੇਖ</p><div class="acts">${speech ? '<button class="btn main" data-act="listen">ਸੁਣੋ</button>' : ""}<button class="btn ${saved ? "saved" : ""}" data-act="save" aria-pressed="${!!saved}">${saved ? "ਸਾਂਭਿਆ ਹੋਇਆ" : "ਸਾਂਭੋ"}</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(p.title + "\n" + p.url)}" target="_blank" rel="noopener">WhatsApp</a>${navigator.share && !DEMO ? '<button class="btn" data-act="share">ਸਾਂਝਾ ਕਰੋ</button>' : ""}</div><div class="body">${body}</div><div class="acts end"><a class="btn main" href="https://wa.me/?text=${encodeURIComponent(p.title + "\n" + p.url)}" target="_blank" rel="noopener">WhatsApp 'ਤੇ ਭੇਜੋ</a><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">ਬਲੌਗ 'ਤੇ ਟਿੱਪਣੀ ਕਰੋ</a></div></article>`;
+    main.innerHTML = `<article><h1>${esc(p.title)}</h1><p class="meta">${day(p.date)} · ${mins} ਮਿੰਟ ਦਾ ਲੇਖ</p><div class="acts">${speech ? '<button class="btn main" data-act="listen">ਸੁਣੋ</button>' : ""}<button class="btn ${saved ? "saved" : ""}" data-act="save" aria-pressed="${!!saved}">${saved ? "ਸਾਂਭਿਆ ਹੋਇਆ" : "ਸਾਂਭੋ"}</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(message(p))}" target="_blank" rel="noopener">WhatsApp</a>${navigator.share && !DEMO ? '<button class="btn" data-act="share">ਸਾਂਝਾ ਕਰੋ</button>' : ""}</div><div class="body">${body}</div><div class="acts end"><a class="btn main" href="https://wa.me/?text=${encodeURIComponent(message(p))}" target="_blank" rel="noopener">WhatsApp 'ਤੇ ਭੇਜੋ</a><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">ਬਲੌਗ 'ਤੇ ਟਿੱਪਣੀ ਕਰੋ</a><a class="btn" href="${CHANNEL}?sub_confirmation=1" target="_blank" rel="noopener">YouTube ਚੈਨਲ ਸਬਸਕ੍ਰਾਈਬ ਕਰੋ</a></div></article><section id="related" class="wrap"></section>`;
     current = p;
     count("/article/" + id, p.title);
+    related(p, live).catch(() => {});          // offline: simply not shown
   },
   async saved(_, live) {
     const all = DEMO ? DEMO.posts.filter(p => demoSaved.has(p.id)) : ((await tx("posts", "readonly", s => s.getAll())) || []).filter(p => p.saved).sort((a, b) => b.saved - a.saved);
@@ -279,7 +298,7 @@ main.addEventListener("click", async e => {
   if (act === "retry") return route();
   const p = current; if (!p) return;
   if (act === "listen") return listen();
-  if (act === "share") { try { await navigator.share({ title: p.title, url: p.url }); } catch {} return; }
+  if (act === "share") { try { await navigator.share({ title: p.title, text: p.title + "\n" + INVITE, url: p.url }); } catch {} return; }
   if (act === "save") {
     const on = DEMO ? !demoSaved.has(p.id) : !p.saved;
     if (DEMO) on ? demoSaved.add(p.id) : demoSaved.delete(p.id);
