@@ -138,14 +138,21 @@ async function feed(ul, { q = "", skip = 0, first, live }) {
 }
 
 /* ---------- sharing and related articles ---------- */
-const INVITE = `📱 ਹੋਰ ਲੇਖ ਸਾਡੀ ਮੁਫ਼ਤ ਐਪ 'ਤੇ: ${APP}`;
+const INVITE = `📱 ਹੋਰ ਲੇਖ ਤੇ ਵੀਡੀਓ ਸਾਡੀ ਮੁਫ਼ਤ ਐਪ 'ਤੇ: ${APP}`;
 const message = p => `${p.title}\n${p.url}\n\n${INVITE}`;      // article link first, so its picture is the preview
 /* Instagram and TikTok take no links from web pages; they are reached through the phone's own share list */
-function shareBox(p) {
+function shareBox(p, heading = "ਲੇਖ ਸਾਂਝਾ ਕਰੋ") {
   const u = encodeURIComponent(p.url), t = encodeURIComponent(p.title);
   const to = [["WhatsApp", "https://wa.me/?text=" + encodeURIComponent(message(p))], ["Facebook", "https://www.facebook.com/sharer/sharer.php?u=" + u],
     ["Telegram", `https://t.me/share/url?url=${u}&text=${t}`], ["X", `https://twitter.com/intent/tweet?url=${u}&text=${t}`]];
-  return `<section class="share" aria-labelledby="sh"><h2 id="sh">ਲੇਖ ਸਾਂਝਾ ਕਰੋ</h2>${to.map(([n, h]) => `<a class="btn" href="${esc(h)}" target="_blank" rel="noopener" data-share="${n}">${n}</a>`).join("")}<button class="btn main" data-act="copy">ਲਿੰਕ ਕਾਪੀ ਕਰੋ</button>${navigator.share && !DEMO ? '<button class="btn" data-act="share">ਹੋਰ ਐਪਾਂ…</button>' : ""}</section>`;
+  return `<section class="share" aria-labelledby="sh"><h2 id="sh">${heading}</h2>${to.map(([n, h]) => `<a class="btn" href="${esc(h)}" target="_blank" rel="noopener" data-share="${n}">${n}</a>`).join("")}<button class="btn main" data-act="copy">ਲਿੰਕ ਕਾਪੀ ਕਰੋ</button>${navigator.share && !DEMO ? '<button class="btn" data-act="share">ਹੋਰ ਐਪਾਂ…</button>' : ""}</section>`;
+}
+/* share, copy and count clicks inside a share box; true when the click was one of its buttons */
+async function shareClick(e, p) {
+  const via = e.target.closest("[data-share]"), act = e.target.closest("[data-act]")?.dataset.act;
+  if (via) { count("share-" + via.dataset.share.toLowerCase(), "Shared on " + via.dataset.share, true); return true; }
+  if (act === "copy" && p) { const ok = await copy(p.url); if (ok) count("share-copy", "Copied a link", true); toast(ok ? "ਲਿੰਕ ਕਾਪੀ ਹੋ ਗਿਆ" : "ਲਿੰਕ ਕਾਪੀ ਨਹੀਂ ਹੋਇਆ"); return true; }
+  if (act === "share" && p) { try { await navigator.share({ title: p.title, text: p.title + "\n" + INVITE, url: p.url }); } catch {} return true; }
 }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch {}
@@ -292,7 +299,8 @@ const views = {
     main.innerHTML = `<div class="wrap page"><h1>ਵੀਡੀਓ</h1>${wait}</div>`;
     const v = DEMO ? DEMO.videos : await fetch("data/videos.json").then(r => { if (!r.ok) throw 0; return r.json(); });
     if (!live()) return;
-    const card = x => `<li><a href="https://${x.short ? "www.youtube.com/shorts/" : "youtu.be/"}${esc(x.id)}" target="_blank" rel="noopener"><img src="${esc(x.thumb || `https://i.ytimg.com/vi/${x.id}/${x.short ? "oardefault" : "mqdefault"}.jpg`)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg'"><h3>${esc(x.title)}</h3><span class="meta">${day(x.date)}</span></a></li>`;
+    const link = x => `https://${x.short ? "www.youtube.com/shorts/" : "youtu.be/"}${x.id}`;
+    const card = x => `<li><a href="${esc(link(x))}" target="_blank" rel="noopener"><img src="${esc(x.thumb || `https://i.ytimg.com/vi/${x.id}/${x.short ? "oardefault" : "mqdefault"}.jpg`)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg'"><h3>${esc(x.title)}</h3><span class="meta">${day(x.date)}</span></a><button class="btn vs" data-video="${esc(link(x))}" data-title="${esc(x.title)}" aria-label="ਸਾਂਝੀ ਕਰੋ: ${esc(x.title)}">ਸਾਂਝੀ ਕਰੋ</button></li>`;
     const L = v.filter(x => !x.short), Sh = v.filter(x => x.short);
     main.innerHTML = `<div class="wrap page"><h1>ਵੀਡੀਓ</h1><ul class="vids">${L.map(card).join("")}</ul>${Sh.length ? `<h2>ਛੋਟੀਆਂ ਵੀਡੀਓ</h2><ul class="shorts">${Sh.map(card).join("")}</ul>` : ""}<a class="btn main more" style="text-align:center;width:max-content" href="${CHANNEL}" target="_blank" rel="noopener">YouTube 'ਤੇ ਸਾਰੀਆਂ ਦੇਖੋ</a></div>${foot()}`;
   },
@@ -318,17 +326,23 @@ addEventListener("hashchange", route);
 $("back").onclick = () => moved ? history.back() : (location.hash = "home");
 $("brand").onclick = $("tabs").onclick = e => { const a = e.target.closest("a"); if (a) { delete scrolls[a.hash.slice(1)]; if (a.hash === (location.hash || "#home")) scrollTo(0, 0); } };
 
+let clipShared = null;
+function openShare(v) { clipShared = v; $("vbox").innerHTML = `<p>${esc(v.title)}</p>` + shareBox(v, "ਵੀਡੀਓ ਸਾਂਝੀ ਕਰੋ"); $("vshare").showModal(); }
+$("vshare").onclick = async e => {
+  if (e.target === $("vshare") || e.target.closest("#vclose")) return $("vshare").close();
+  if (!e.target.closest("[data-share],[data-act]")) return;
+  await shareClick(e, clipShared); $("vshare").close();
+};
 main.addEventListener("click", async e => {
   const to = e.target.closest("[data-social]"); if (to) return count("follow-" + to.dataset.social.toLowerCase(), "Opened " + to.dataset.social, true);
   const slide = e.target.closest("[data-slide]"); if (slide) { const u = main.querySelector(".books ul"); return u.scrollBy({ left: slide.dataset.slide * Math.max(186, u.clientWidth * .8), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
   const book = e.target.closest("[data-book]"); if (book) { $("bcover").src = book.querySelector("img").src; $("btitle").textContent = book.querySelector("h3").textContent; $("bby").textContent = book.querySelector(".meta").textContent; return $("book").showModal(); }
-  const via = e.target.closest("[data-share]"); if (via) return count("share-" + via.dataset.share.toLowerCase(), "Shared on " + via.dataset.share, true);
+  const clip = e.target.closest("[data-video]"); if (clip) return openShare({ title: clip.dataset.title, url: clip.dataset.video });
+  if (e.target.closest("[data-share],[data-act=copy],[data-act=share]")) return shareClick(e, current);
   const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return;
   if (act === "retry") return route();
   const p = current; if (!p) return;
   if (act === "listen") return listen();
-  if (act === "copy") { const ok = await copy(p.url); if (ok) count("share-copy", "Copied an article link", true); return toast(ok ? "ਲਿੰਕ ਕਾਪੀ ਹੋ ਗਿਆ" : "ਲਿੰਕ ਕਾਪੀ ਨਹੀਂ ਹੋਇਆ"); }
-  if (act === "share") { try { await navigator.share({ title: p.title, text: p.title + "\n" + INVITE, url: p.url }); } catch {} return; }
   if (act === "save") {
     const on = DEMO ? !demoSaved.has(p.id) : !p.saved;
     if (DEMO) on ? demoSaved.add(p.id) : demoSaved.delete(p.id);
