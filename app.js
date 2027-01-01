@@ -5,6 +5,11 @@ const BLOG = "https://urconcern.blogspot.com";
 const CHANNEL = "https://www.youtube.com/@TheSocialConcernsProject";
 const DEMO = window.SC_DEMO || null;            // only the preview copy has this
 const APP = "https://mandeepmyso.github.io/social-concerns-app/";
+const SOCIAL = [                               // shown at the foot of the page, in this order
+  ["YouTube", CHANNEL + "?sub_confirmation=1"],
+  ["Facebook", "https://www.facebook.com/mandeepryf"],
+  ["Instagram", "https://www.instagram.com/socialconcerns1931"],
+];
 const PAGE = 20;
 const COUNTER = "socialconcerns";                       // the name chosen at goatcounter.com; empty = no counting
 // Topic -> words looked up in the full text of the articles
@@ -111,6 +116,7 @@ function clean(html) {
 /* ---------- pieces ---------- */
 const row = p => `<li><a href="#a-${esc(p.id)}"><div><h3>${esc(p.title)}</h3><span class="meta">${day(p.date)}</span></div>${p.thumb ? `<img src="${esc(img(p.thumb, "w240-h240-c"))}" alt="" loading="lazy">` : `<span class="noimg" aria-hidden="true">ਲ</span>`}</a></li>`;
 const chips = on => `<nav class="chips" aria-label="ਵਿਸ਼ੇ"><a href="#home"${on ? "" : ' aria-current="true"'}>ਸਾਰੇ</a>${TOPICS.map(([k, t]) => `<a href="#t-${k}"${on === k ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</nav>`;
+const foot = () => `<footer><img src="icons/logo.png" alt="The Social Concerns Project" loading="lazy"><p>ਲੋਕਾਂ ਦੀ ਆਵਾਜ਼</p><nav aria-label="ਸਾਡੇ ਨਾਲ ਜੁੜੋ"><h2>ਸਾਡੇ ਨਾਲ ਜੁੜੋ</h2>${SOCIAL.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener" data-social="${n}">${n}</a>`).join("")}</nav></footer>`;
 const wait = '<div class="load"></div>'.repeat(4);
 const fail = 'ਇੰਟਰਨੈੱਟ ਨਹੀਂ ਚੱਲ ਰਿਹਾ। ਕਨੈਕਸ਼ਨ ਦੇਖੋ ਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।';
 const retry = '<button class="btn" data-act="retry">ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ</button>';
@@ -216,7 +222,7 @@ const views = {
     const start = best.length ? `<section class="wrap start"><h2>ਇੱਥੋਂ ਸ਼ੁਰੂ ਕਰੋ</h2><ul>${best.map(x => `<li><a href="#a-${esc(x.id)}"><img src="${esc(img(x.thumb, "w480-h270-c"))}" alt="" loading="lazy"><b>${esc(x.topic)}</b><h3>${esc(x.title)}</h3></a></li>`).join("")}</ul></section>` : "";
     const paint = r => {
       const p = r.items[0];
-      main.innerHTML = `<a class="lead" href="#a-${esc(p.id)}">${p.thumb ? `<img src="${esc(img(p.thumb, "w1000"))}" alt="">` : ""}<div><span class="tag">ਨਵਾਂ ਲੇਖ</span><h2>${esc(p.title)}</h2><p>${esc(p.text.slice(0, 130).replace(/\s\S*$/, ""))}…</p><p class="meta">${day(p.date)}</p></div></a>${start}${chips()}<div class="wrap"><ul class="list"></ul></div><footer><img src="icons/logo.png" alt="The Social Concerns Project" loading="lazy"><p>ਲੋਕਾਂ ਦੀ ਆਵਾਜ਼</p></footer>`;
+      main.innerHTML = `<a class="lead" href="#a-${esc(p.id)}">${p.thumb ? `<img src="${esc(img(p.thumb, "w1000"))}" alt="">` : ""}<div><span class="tag">ਨਵਾਂ ਲੇਖ</span><h2>${esc(p.title)}</h2><p>${esc(p.text.slice(0, 130).replace(/\s\S*$/, ""))}…</p><p class="meta">${day(p.date)}</p></div></a>${start}${chips()}<div class="wrap"><ul class="list"></ul></div>${foot()}`;
       feed(main.querySelector(".list"), { skip: 1, first: r, live });
     };
     const old = DEMO ? null : await get("kv", "home");
@@ -256,7 +262,7 @@ const views = {
     const saved = DEMO ? demoSaved.has(id) : p.saved;
     const body = clean(p.html), mins = Math.max(1, Math.round(body.replace(/<[^>]*>/g, "").length / 900));
     document.title = p.title;
-    main.innerHTML = `<article><h1>${esc(p.title)}</h1><p class="meta">${day(p.date)} · ${mins} ਮਿੰਟ ਦਾ ਲੇਖ</p><div class="acts">${speech ? '<button class="btn main" data-act="listen">ਸੁਣੋ</button>' : ""}<button class="btn ${saved ? "saved" : ""}" data-act="save" aria-pressed="${!!saved}">${saved ? "ਸਾਂਭਿਆ ਹੋਇਆ" : "ਸਾਂਭੋ"}</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(message(p))}" target="_blank" rel="noopener">WhatsApp</a>${navigator.share && !DEMO ? '<button class="btn" data-act="share">ਸਾਂਝਾ ਕਰੋ</button>' : ""}</div><div class="body">${body}</div><div class="acts end"><a class="btn main" href="https://wa.me/?text=${encodeURIComponent(message(p))}" target="_blank" rel="noopener">WhatsApp 'ਤੇ ਭੇਜੋ</a><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">ਬਲੌਗ 'ਤੇ ਟਿੱਪਣੀ ਕਰੋ</a><a class="btn" href="${CHANNEL}?sub_confirmation=1" target="_blank" rel="noopener">YouTube ਚੈਨਲ ਸਬਸਕ੍ਰਾਈਬ ਕਰੋ</a></div></article><section id="related" class="wrap"></section>`;
+    main.innerHTML = `<article><h1>${esc(p.title)}</h1><p class="meta">${day(p.date)} · ${mins} ਮਿੰਟ ਦਾ ਲੇਖ</p><div class="acts">${speech ? '<button class="btn main" data-act="listen">ਸੁਣੋ</button>' : ""}<button class="btn ${saved ? "saved" : ""}" data-act="save" aria-pressed="${!!saved}">${saved ? "ਸਾਂਭਿਆ ਹੋਇਆ" : "ਸਾਂਭੋ"}</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(message(p))}" target="_blank" rel="noopener">WhatsApp</a>${navigator.share && !DEMO ? '<button class="btn" data-act="share">ਸਾਂਝਾ ਕਰੋ</button>' : ""}</div><div class="body">${body}</div><div class="acts end"><a class="btn main" href="https://wa.me/?text=${encodeURIComponent(message(p))}" target="_blank" rel="noopener">WhatsApp 'ਤੇ ਭੇਜੋ</a><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">ਬਲੌਗ 'ਤੇ ਟਿੱਪਣੀ ਕਰੋ</a><a class="btn" href="${CHANNEL}?sub_confirmation=1" target="_blank" rel="noopener">YouTube ਚੈਨਲ ਸਬਸਕ੍ਰਾਈਬ ਕਰੋ</a></div></article><section id="related" class="wrap"></section>${foot()}`;
     current = p;
     count("/article/" + id, p.title);
     related(p, live).catch(() => {});          // offline: simply not shown
@@ -272,7 +278,7 @@ const views = {
     if (!live()) return;
     const card = x => `<li><a href="https://${x.short ? "www.youtube.com/shorts/" : "youtu.be/"}${esc(x.id)}" target="_blank" rel="noopener"><img src="${esc(x.thumb || `https://i.ytimg.com/vi/${x.id}/${x.short ? "oardefault" : "mqdefault"}.jpg`)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg'"><h3>${esc(x.title)}</h3><span class="meta">${day(x.date)}</span></a></li>`;
     const L = v.filter(x => !x.short), Sh = v.filter(x => x.short);
-    main.innerHTML = `<div class="wrap page"><h1>ਵੀਡੀਓ</h1><ul class="vids">${L.map(card).join("")}</ul>${Sh.length ? `<h2>ਛੋਟੀਆਂ ਵੀਡੀਓ</h2><ul class="shorts">${Sh.map(card).join("")}</ul>` : ""}<a class="btn main more" style="text-align:center;width:max-content" href="${CHANNEL}" target="_blank" rel="noopener">YouTube 'ਤੇ ਸਾਰੀਆਂ ਦੇਖੋ</a></div>`;
+    main.innerHTML = `<div class="wrap page"><h1>ਵੀਡੀਓ</h1><ul class="vids">${L.map(card).join("")}</ul>${Sh.length ? `<h2>ਛੋਟੀਆਂ ਵੀਡੀਓ</h2><ul class="shorts">${Sh.map(card).join("")}</ul>` : ""}<a class="btn main more" style="text-align:center;width:max-content" href="${CHANNEL}" target="_blank" rel="noopener">YouTube 'ਤੇ ਸਾਰੀਆਂ ਦੇਖੋ</a></div>${foot()}`;
   },
 };
 let current = null, lastQ = "", turn = 0, prev = "", moved = false;
@@ -297,6 +303,7 @@ $("back").onclick = () => moved ? history.back() : (location.hash = "home");
 $("brand").onclick = $("tabs").onclick = e => { const a = e.target.closest("a"); if (a) { delete scrolls[a.hash.slice(1)]; if (a.hash === (location.hash || "#home")) scrollTo(0, 0); } };
 
 main.addEventListener("click", async e => {
+  const to = e.target.closest("[data-social]"); if (to) return count("follow-" + to.dataset.social.toLowerCase(), "Opened " + to.dataset.social, true);
   const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return;
   if (act === "retry") return route();
   const p = current; if (!p) return;
