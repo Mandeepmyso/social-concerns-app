@@ -7,3 +7,5 @@ A web app for https://urconcern.blogspot.com. Articles come straight from Blogge
 - `data/videos.json`: the video list, refreshed every 6 hours by `.github/workflows/site.yml`.
 
 To put it online: in the repository's Settings, Pages, set Source to "GitHub Actions".
+
+The "ਇੱਥੋਂ ਸ਼ੁਰੂ ਕਰੋ" list on the home page is `data/start.json`.

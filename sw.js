@@ -1,6 +1,6 @@
 // Keeps the app itself and pictures already seen, so it opens without internet.
-const SHELL = "shell-v5", PICS = "pics-v1", MAX = 200;
-const FILES = ["./", "styles.css", "app.js", "manifest.webmanifest", "data/videos.json", "icons/logo.png", "icons/icon-192.png",
+const SHELL = "shell-v6", PICS = "pics-v1", MAX = 200;
+const FILES = ["./", "styles.css", "app.js", "manifest.webmanifest", "data/videos.json", "data/start.json", "icons/logo.png", "icons/icon-192.png",
   "fonts/Anton-Regular.woff2", ...["500", "700", "800"].flatMap(w => [`fonts/MuktaMahee-${w}.woff2`, `fonts/MuktaMaheeLatin-${w}.woff2`])];
 self.addEventListener("install", e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== SHELL && x !== PICS).map(x => caches.delete(x)))).then(() => self.clients.claim())));

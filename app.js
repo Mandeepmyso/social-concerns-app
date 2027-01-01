@@ -211,9 +211,12 @@ function count(path, title, event) {
 /* ---------- views ---------- */
 const views = {
   async home(_, live) {
+    const best = DEMO ? [] : await fetch("data/start.json").then(r => r.ok ? r.json() : []).catch(() => []);
+    if (!live()) return;
+    const start = best.length ? `<section class="wrap start"><h2>ਇੱਥੋਂ ਸ਼ੁਰੂ ਕਰੋ</h2><ul>${best.map(x => `<li><a href="#a-${esc(x.id)}"><img src="${esc(img(x.thumb, "w480-h270-c"))}" alt="" loading="lazy"><b>${esc(x.topic)}</b><h3>${esc(x.title)}</h3></a></li>`).join("")}</ul></section>` : "";
     const paint = r => {
       const p = r.items[0];
-      main.innerHTML = `<a class="lead" href="#a-${esc(p.id)}">${p.thumb ? `<img src="${esc(img(p.thumb, "w1000"))}" alt="">` : ""}<div><span class="tag">ਨਵਾਂ ਲੇਖ</span><h2>${esc(p.title)}</h2><p>${esc(p.text.slice(0, 130).replace(/\s\S*$/, ""))}…</p><p class="meta">${day(p.date)}</p></div></a>${chips()}<div class="wrap"><ul class="list"></ul></div><footer><img src="icons/logo.png" alt="The Social Concerns Project" loading="lazy"><p>ਲੋਕਾਂ ਦੀ ਆਵਾਜ਼</p></footer>`;
+      main.innerHTML = `<a class="lead" href="#a-${esc(p.id)}">${p.thumb ? `<img src="${esc(img(p.thumb, "w1000"))}" alt="">` : ""}<div><span class="tag">ਨਵਾਂ ਲੇਖ</span><h2>${esc(p.title)}</h2><p>${esc(p.text.slice(0, 130).replace(/\s\S*$/, ""))}…</p><p class="meta">${day(p.date)}</p></div></a>${start}${chips()}<div class="wrap"><ul class="list"></ul></div><footer><img src="icons/logo.png" alt="The Social Concerns Project" loading="lazy"><p>ਲੋਕਾਂ ਦੀ ਆਵਾਜ਼</p></footer>`;
       feed(main.querySelector(".list"), { skip: 1, first: r, live });
     };
     const old = DEMO ? null : await get("kv", "home");
