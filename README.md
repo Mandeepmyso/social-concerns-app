@@ -9,3 +9,5 @@ A web app for https://urconcern.blogspot.com. Articles come straight from Blogge
 To put it online: in the repository's Settings, Pages, set Source to "GitHub Actions".
 
 The "ਇੱਥੋਂ ਸ਼ੁਰੂ ਕਰੋ" list on the home page is `data/start.json`.
+
+The book slider on the home page is `data/books.json`; its front covers are in `books/`. To add a book, put its cover there and add a line to the list.

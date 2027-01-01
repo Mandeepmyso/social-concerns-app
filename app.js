@@ -218,12 +218,14 @@ function count(path, title, event) {
 /* ---------- views ---------- */
 const views = {
   async home(_, live) {
-    const best = DEMO ? [] : await fetch("data/start.json").then(r => r.ok ? r.json() : []).catch(() => []);
+    const load = f => DEMO ? [] : fetch(f).then(r => r.ok ? r.json() : []).catch(() => []);
+    const [best, books] = await Promise.all([load("data/start.json"), load("data/books.json")]);
     if (!live()) return;
     const start = best.length ? `<section class="wrap start"><h2>ਇੱਥੋਂ ਸ਼ੁਰੂ ਕਰੋ</h2><ul>${best.map(x => `<li><a href="#a-${esc(x.id)}"><img src="${esc(img(x.thumb, "w480-h270-c"))}" alt="" loading="lazy"><b>${esc(x.topic)}</b><h3>${esc(x.title)}</h3></a></li>`).join("")}</ul></section>` : "";
+    const shelf = books.length ? `<section class="wrap start books"><div class="bar"><h2>ਸਾਡੀਆਂ ਕਿਤਾਬਾਂ</h2><button class="ic" data-slide="-1" aria-label="ਪਿਛਲੀਆਂ ਕਿਤਾਬਾਂ">${pic("M15 4l-8 8 8 8")}</button><button class="ic" data-slide="1" aria-label="ਅਗਲੀਆਂ ਕਿਤਾਬਾਂ">${pic("M9 4l8 8-8 8")}</button></div><ul>${books.map(x => `<li><button data-book><img src="${esc(x.cover)}" alt="" loading="lazy"><h3>${esc(x.title)}</h3><span class="meta">${esc(x.by)}</span></button></li>`).join("")}</ul></section>` : "";
     const paint = r => {
       const p = r.items[0];
-      main.innerHTML = `<a class="lead" href="#a-${esc(p.id)}">${p.thumb ? `<img src="${esc(img(p.thumb, "w1000"))}" alt="">` : ""}<div><span class="tag">ਨਵਾਂ ਲੇਖ</span><h2>${esc(p.title)}</h2><p>${esc(p.text.slice(0, 130).replace(/\s\S*$/, ""))}…</p><p class="meta">${day(p.date)}</p></div></a>${start}${chips()}<div class="wrap"><ul class="list"></ul></div>${foot()}`;
+      main.innerHTML = `<a class="lead" href="#a-${esc(p.id)}">${p.thumb ? `<img src="${esc(img(p.thumb, "w1000"))}" alt="">` : ""}<div><span class="tag">ਨਵਾਂ ਲੇਖ</span><h2>${esc(p.title)}</h2><p>${esc(p.text.slice(0, 130).replace(/\s\S*$/, ""))}…</p><p class="meta">${day(p.date)}</p></div></a>${start}${shelf}${chips()}<div class="wrap"><ul class="list"></ul></div>${foot()}`;
       feed(main.querySelector(".list"), { skip: 1, first: r, live });
     };
     const old = DEMO ? null : await get("kv", "home");
@@ -305,6 +307,8 @@ $("brand").onclick = $("tabs").onclick = e => { const a = e.target.closest("a");
 
 main.addEventListener("click", async e => {
   const to = e.target.closest("[data-social]"); if (to) return count("follow-" + to.dataset.social.toLowerCase(), "Opened " + to.dataset.social, true);
+  const slide = e.target.closest("[data-slide]"); if (slide) { const u = main.querySelector(".books ul"); return u.scrollBy({ left: slide.dataset.slide * Math.max(186, u.clientWidth * .8), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+  const book = e.target.closest("[data-book]"); if (book) { $("bcover").src = book.querySelector("img").src; $("btitle").textContent = book.querySelector("h3").textContent; $("bby").textContent = book.querySelector(".meta").textContent; return $("book").showModal(); }
   const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return;
   if (act === "retry") return route();
   const p = current; if (!p) return;
@@ -318,6 +322,10 @@ main.addEventListener("click", async e => {
     toast(on ? "ਲੇਖ ਸਾਂਭ ਲਿਆ" : "ਸਾਂਭੇ ਲੇਖਾਂ ਵਿੱਚੋਂ ਹਟਾ ਦਿੱਤਾ");
   }
 });
+
+$("bclose").onclick = () => $("book").close();
+$("book").onclick = e => { if (e.target === $("book")) $("book").close(); };
+addEventListener("hashchange", () => $("book").close());
 
 /* ---------- add to home screen: steps for this device, shown once to a first-time visitor ---------- */
 let prompt_ = null;
