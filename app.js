@@ -140,6 +140,18 @@ async function feed(ul, { q = "", skip = 0, first, live }) {
 /* ---------- sharing and related articles ---------- */
 const INVITE = `📱 ਹੋਰ ਲੇਖ ਸਾਡੀ ਮੁਫ਼ਤ ਐਪ 'ਤੇ: ${APP}`;
 const message = p => `${p.title}\n${p.url}\n\n${INVITE}`;      // article link first, so its picture is the preview
+/* Instagram and TikTok take no links from web pages; they are reached through the phone's own share list */
+function shareBox(p) {
+  const u = encodeURIComponent(p.url), t = encodeURIComponent(p.title);
+  const to = [["WhatsApp", "https://wa.me/?text=" + encodeURIComponent(message(p))], ["Facebook", "https://www.facebook.com/sharer/sharer.php?u=" + u],
+    ["Telegram", `https://t.me/share/url?url=${u}&text=${t}`], ["X", `https://twitter.com/intent/tweet?url=${u}&text=${t}`]];
+  return `<section class="share" aria-labelledby="sh"><h2 id="sh">ਲੇਖ ਸਾਂਝਾ ਕਰੋ</h2>${to.map(([n, h]) => `<a class="btn" href="${esc(h)}" target="_blank" rel="noopener" data-share="${n}">${n}</a>`).join("")}<button class="btn main" data-act="copy">ਲਿੰਕ ਕਾਪੀ ਕਰੋ</button>${navigator.share && !DEMO ? '<button class="btn" data-act="share">ਹੋਰ ਐਪਾਂ…</button>' : ""}</section>`;
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const a = document.createElement("textarea"); a.value = text; a.style.cssText = "position:fixed;opacity:0"; document.body.append(a); a.select();
+  const ok = document.execCommand("copy"); a.remove(); return ok;
+}
 /* the topic named most often in the article; a mention in the title counts for ten */
 function topicOf(p) {
   const title = norm(p.title), text = norm(p.html.replace(/<[^>]*>/g, " ")), times = (t, w) => t.split(w).length - 1;
@@ -149,6 +161,7 @@ function topicOf(p) {
 async function related(p, live) {
   const t = topicOf(p), box = $("related");
   let items = t ? (await list(1, t[2])).items.filter(x => x.id !== p.id) : [], same = items.length > 2;
+  if (same) { const w = norm(t[2]), named = x => norm(x.title).includes(w); items.sort((a, b) => named(b) - named(a)); }   // topic in the title first
   if (!same) items = (await list(1)).items.filter(x => x.id !== p.id);
   if (!live() || !items.length) return;
   box.innerHTML = `<h2>${same ? t[1] + " ਬਾਰੇ ਹੋਰ ਲੇਖ" : "ਹੋਰ ਨਵੇਂ ਲੇਖ"}</h2><ul class="list">${items.slice(0, 3).map(row).join("")}</ul>${same ? `<a class="btn" href="#t-${t[0]}">ਇਸ ਵਿਸ਼ੇ ਦੇ ਸਾਰੇ ਲੇਖ</a>` : ""}`;
@@ -265,7 +278,7 @@ const views = {
     const saved = DEMO ? demoSaved.has(id) : p.saved;
     const body = clean(p.html), mins = Math.max(1, Math.round(body.replace(/<[^>]*>/g, "").length / 900));
     document.title = p.title;
-    main.innerHTML = `<article><h1>${esc(p.title)}</h1><p class="meta">${day(p.date)} · ${mins} ਮਿੰਟ ਦਾ ਲੇਖ</p><div class="acts">${speech ? '<button class="btn main" data-act="listen">ਸੁਣੋ</button>' : ""}<button class="btn ${saved ? "saved" : ""}" data-act="save" aria-pressed="${!!saved}">${saved ? "ਸਾਂਭਿਆ ਹੋਇਆ" : "ਸਾਂਭੋ"}</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(message(p))}" target="_blank" rel="noopener">WhatsApp</a>${navigator.share && !DEMO ? '<button class="btn" data-act="share">ਸਾਂਝਾ ਕਰੋ</button>' : ""}</div><div class="body">${body}</div><div class="acts end"><a class="btn main" href="https://wa.me/?text=${encodeURIComponent(message(p))}" target="_blank" rel="noopener">WhatsApp 'ਤੇ ਭੇਜੋ</a><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">ਬਲੌਗ 'ਤੇ ਟਿੱਪਣੀ ਕਰੋ</a><a class="btn" href="${CHANNEL}?sub_confirmation=1" target="_blank" rel="noopener">YouTube ਚੈਨਲ ਸਬਸਕ੍ਰਾਈਬ ਕਰੋ</a></div></article><section id="related" class="wrap"></section>${foot()}`;
+    main.innerHTML = `<article><h1>${esc(p.title)}</h1><p class="meta">${day(p.date)} · ${mins} ਮਿੰਟ ਦਾ ਲੇਖ</p><div class="acts">${speech ? '<button class="btn main" data-act="listen">ਸੁਣੋ</button>' : ""}<button class="btn ${saved ? "saved" : ""}" data-act="save" aria-pressed="${!!saved}">${saved ? "ਸਾਂਭਿਆ ਹੋਇਆ" : "ਸਾਂਭੋ"}</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(message(p))}" target="_blank" rel="noopener">WhatsApp</a>${navigator.share && !DEMO ? '<button class="btn" data-act="share">ਸਾਂਝਾ ਕਰੋ</button>' : ""}</div><div class="body">${body}</div>${shareBox(p)}<div class="acts"><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">ਬਲੌਗ 'ਤੇ ਟਿੱਪਣੀ ਕਰੋ</a><a class="btn" href="${CHANNEL}?sub_confirmation=1" target="_blank" rel="noopener">YouTube ਚੈਨਲ ਸਬਸਕ੍ਰਾਈਬ ਕਰੋ</a></div></article><section id="related" class="wrap"></section>${foot()}`;
     current = p;
     count("/article/" + id, p.title);
     related(p, live).catch(() => {});          // offline: simply not shown
@@ -309,10 +322,12 @@ main.addEventListener("click", async e => {
   const to = e.target.closest("[data-social]"); if (to) return count("follow-" + to.dataset.social.toLowerCase(), "Opened " + to.dataset.social, true);
   const slide = e.target.closest("[data-slide]"); if (slide) { const u = main.querySelector(".books ul"); return u.scrollBy({ left: slide.dataset.slide * Math.max(186, u.clientWidth * .8), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
   const book = e.target.closest("[data-book]"); if (book) { $("bcover").src = book.querySelector("img").src; $("btitle").textContent = book.querySelector("h3").textContent; $("bby").textContent = book.querySelector(".meta").textContent; return $("book").showModal(); }
+  const via = e.target.closest("[data-share]"); if (via) return count("share-" + via.dataset.share.toLowerCase(), "Shared on " + via.dataset.share, true);
   const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return;
   if (act === "retry") return route();
   const p = current; if (!p) return;
   if (act === "listen") return listen();
+  if (act === "copy") { const ok = await copy(p.url); if (ok) count("share-copy", "Copied an article link", true); return toast(ok ? "ਲਿੰਕ ਕਾਪੀ ਹੋ ਗਿਆ" : "ਲਿੰਕ ਕਾਪੀ ਨਹੀਂ ਹੋਇਆ"); }
   if (act === "share") { try { await navigator.share({ title: p.title, text: p.title + "\n" + INVITE, url: p.url }); } catch {} return; }
   if (act === "save") {
     const on = DEMO ? !demoSaved.has(p.id) : !p.saved;
