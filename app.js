@@ -7,7 +7,7 @@ const DEMO = window.SC_DEMO || null;            // only the preview copy has thi
 const APP = "https://mandeepmyso.github.io/social-concerns-app/";
 const SOCIAL = [                               // shown at the foot of the page, in this order
   ["YouTube", CHANNEL + "?sub_confirmation=1"],
-  ["Facebook", "https://www.facebook.com/mandeepryf"],
+  ["Facebook", "https://www.facebook.com/share/1E7wmZVdS3/"],
   ["Instagram", "https://www.instagram.com/socialconcernz"],
   ["TikTok", "https://www.tiktok.com/@social.concerns.g"],
 ];
