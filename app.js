@@ -9,6 +9,7 @@ const SOCIAL = [                               // shown at the foot of the page,
   ["YouTube", CHANNEL + "?sub_confirmation=1"],
   ["Facebook", "https://www.facebook.com/mandeepryf"],
   ["Instagram", "https://www.instagram.com/socialconcerns1931"],
+  ["TikTok", "https://www.tiktok.com/@social.concerns.g"],
 ];
 const PAGE = 20;
 const COUNTER = "socialconcerns";                       // the name chosen at goatcounter.com; empty = no counting
