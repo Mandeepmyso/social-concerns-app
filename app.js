@@ -8,7 +8,7 @@ const APP = "https://mandeepmyso.github.io/social-concerns-app/";
 const SOCIAL = [                               // shown at the foot of the page, in this order
   ["YouTube", CHANNEL + "?sub_confirmation=1"],
   ["Facebook", "https://www.facebook.com/mandeepryf"],
-  ["Instagram", "https://www.instagram.com/socialconcerns1931"],
+  ["Instagram", "https://www.instagram.com/socialconcernz"],
   ["TikTok", "https://www.tiktok.com/@social.concerns.g"],
 ];
 const PAGE = 20;
