@@ -36,6 +36,7 @@ const norm = s => s.normalize("NFC").replace(/\u0A3C/g, "").replace(/[\u0A59-\u0
 /* ---------- storage: IndexedDB, falling back to memory ---------- */
 const mem = new Map();
 const db = new Promise(ok => {
+  setTimeout(() => ok(null), 1500);           // some in-app browsers never answer: read on without storage
   try {
     const r = indexedDB.open("social-concerns", 1);
     r.onupgradeneeded = () => { r.result.createObjectStore("posts"); r.result.createObjectStore("kv"); };
@@ -318,7 +319,7 @@ const demoSaved = new Set(), scrolls = {};
 async function route() {
   const h = location.hash.slice(1) || "home", me = ++turn, live = () => me === turn;
   const m = /^(a|t)-(.+)$/.exec(h);
-  const [name, arg] = m ? [m[1] === "a" ? "article" : "topic", m[2]] : [Object.hasOwn(views, h) && h !== "article" && h !== "topic" ? h : "home", ""];
+  const [name, arg] = m ? [m[1] === "a" ? "article" : "topic", m[2]] : [Object.prototype.hasOwnProperty.call(views, h) && h !== "article" && h !== "topic" ? h : "home", ""];
   if (prev && prev !== h) moved = true;
   hush(); prev = h; current = null; document.title = "The Social Concerns Project";
   $("back").hidden = name !== "article";
@@ -390,7 +391,12 @@ $("guide").onclick = e => { if (e.target === $("guide")) $("guide").close(); };
 $("guide").addEventListener("close", () => pref.set("guided", 1));
 $("getapp").onclick = openGuide;
 $("getapp").hidden = !!(DEMO || standalone);
-if (!DEMO && !standalone && !pref.get("guided")) setTimeout(openGuide, 1500);
+/* a slim bar, never over the article: many visitors arrive from a shared link to read first */
+if (!DEMO && !standalone && !pref.get("guided")) setTimeout(() => {
+  document.body.insertAdjacentHTML("beforeend", `<div id="tip" role="region" aria-label="ਐਪ"><button id="tipgo">ਐਪ ਫ਼ੋਨ 'ਤੇ ਪਾਓ</button><button id="tipno" aria-label="ਬੰਦ ਕਰੋ">✕</button></div>`);
+  const off = () => { pref.set("guided", 1); $("tip").remove(); };
+  $("tipgo").onclick = () => { off(); openGuide(); }; $("tipno").onclick = off;
+}, 4000);
 addEventListener("appinstalled", () => count("installed", "Installed the app", true));
 if (standalone) count("opened-from-home-screen", "Opened from the home screen", true);
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt_ = e; if ($("guide").open) guide(); });
